@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Day06.Data;
 using Day06.Models;
 
 namespace Day06.Controllers
@@ -21,7 +22,8 @@ namespace Day06.Controllers
         // GET: Books
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Books.ToListAsync());
+            var appDbContext = _context.Books.Include(b => b.Category).Include(b => b.Publisher);
+            return View(await appDbContext.ToListAsync());
         }
 
         // GET: Books/Details/5
@@ -33,7 +35,9 @@ namespace Day06.Controllers
             }
 
             var book = await _context.Books
-                .FirstOrDefaultAsync(m => m.Id == id);
+                .Include(b => b.Category)
+                .Include(b => b.Publisher)
+                .FirstOrDefaultAsync(m => m.BookId == id);
             if (book == null)
             {
                 return NotFound();
@@ -45,6 +49,8 @@ namespace Day06.Controllers
         // GET: Books/Create
         public IActionResult Create()
         {
+            ViewData["CategoryId"] = new SelectList(_context.Categories, "CategoryId", "CategoryId");
+            ViewData["PublisherId"] = new SelectList(_context.Publishers, "PublisherId", "PublisherId");
             return View();
         }
 
@@ -53,7 +59,7 @@ namespace Day06.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Title,Author,Price,PublishedOn")] Book book)
+        public async Task<IActionResult> Create([Bind("BookId,Title,Author,ReleaseYear,Price,Description,CategoryId,PublisherId")] Book book)
         {
             if (ModelState.IsValid)
             {
@@ -61,6 +67,8 @@ namespace Day06.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
+            ViewData["CategoryId"] = new SelectList(_context.Categories, "CategoryId", "CategoryId", book.CategoryId);
+            ViewData["PublisherId"] = new SelectList(_context.Publishers, "PublisherId", "PublisherId", book.PublisherId);
             return View(book);
         }
 
@@ -77,6 +85,8 @@ namespace Day06.Controllers
             {
                 return NotFound();
             }
+            ViewData["CategoryId"] = new SelectList(_context.Categories, "CategoryId", "CategoryId", book.CategoryId);
+            ViewData["PublisherId"] = new SelectList(_context.Publishers, "PublisherId", "PublisherId", book.PublisherId);
             return View(book);
         }
 
@@ -85,9 +95,9 @@ namespace Day06.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Title,Author,Price,PublishedOn")] Book book)
+        public async Task<IActionResult> Edit(int id, [Bind("BookId,Title,Author,ReleaseYear,Price,Description,CategoryId,PublisherId")] Book book)
         {
-            if (id != book.Id)
+            if (id != book.BookId)
             {
                 return NotFound();
             }
@@ -101,7 +111,7 @@ namespace Day06.Controllers
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!BookExists(book.Id))
+                    if (!BookExists(book.BookId))
                     {
                         return NotFound();
                     }
@@ -112,6 +122,8 @@ namespace Day06.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
+            ViewData["CategoryId"] = new SelectList(_context.Categories, "CategoryId", "CategoryId", book.CategoryId);
+            ViewData["PublisherId"] = new SelectList(_context.Publishers, "PublisherId", "PublisherId", book.PublisherId);
             return View(book);
         }
 
@@ -124,7 +136,9 @@ namespace Day06.Controllers
             }
 
             var book = await _context.Books
-                .FirstOrDefaultAsync(m => m.Id == id);
+                .Include(b => b.Category)
+                .Include(b => b.Publisher)
+                .FirstOrDefaultAsync(m => m.BookId == id);
             if (book == null)
             {
                 return NotFound();
@@ -150,7 +164,7 @@ namespace Day06.Controllers
 
         private bool BookExists(int id)
         {
-            return _context.Books.Any(e => e.Id == id);
+            return _context.Books.Any(e => e.BookId == id);
         }
     }
 }
